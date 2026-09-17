@@ -26,6 +26,8 @@ class ComplaintsController extends Controller
         $query->whereYear('date', $request->year);
     }
 
+    $query->where('status', '!=', 'Non OSH');
+
     // Order by latest created_at
     $query->orderBy('date', 'desc');
 
