@@ -66,7 +66,7 @@ class FrontendController extends Controller
 
     public function index()
     {
-        $employees = Employee::all();
+        $employees = Employee::where('status', 1)->orderBy('name')->get();
         return view('frontend.visitor-register', compact('employees'));
     }
 
@@ -77,7 +77,7 @@ class FrontendController extends Controller
 
             // Implementing proper validation with custom messages
             $request->validate([
-                'employee' => 'required|integer|exists:employees,id',
+                'employee' => ['required', 'integer', Rule::exists('employees', 'id')->where('status', 1)],
                 'name' => 'required|max:255',
                 'visitor_type' => ['required', Rule::in($allowedVisitorTypes)],
                 'organization' => 'required|max:255',
@@ -129,7 +129,7 @@ class FrontendController extends Controller
                 'guest_address.*' => 'required',
             ], [
                 'employee.required' => 'Please select an employee to meet',
-                'employee.exists' => 'Selected employee does not exist',
+                'employee.exists' => 'Selected employee does not exist or is no longer available',
                 'name.required' => 'Visitor name is required',
                 'visitor_type.required' => 'Visitor type is required',
                 'visitor_type.in' => 'Please select a valid visitor type',

@@ -172,7 +172,7 @@ class VisitorController extends Controller
     {
 
         $request->validate([
-            'employee' => 'required|integer|exists:employees,id',
+            'employee' => ['required', 'integer', Rule::exists('employees', 'id')->where('status', 1)],
             'name' => 'required|max:255',
             'organization' => 'required|max:255',
             'visitor_type' => ['required', Rule::in(['brand', 'factory', 'trade-union', 'official'])],

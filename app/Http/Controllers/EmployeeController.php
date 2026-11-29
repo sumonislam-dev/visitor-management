@@ -17,7 +17,7 @@ class EmployeeController extends Controller
      */
     public function index()
     {
-        $employees = Employee::all();
+        $employees = Employee::with('department')->orderByDesc('status')->orderBy('name')->get();
         return view('backend.admin.employee.index')->with(compact('employees'));
     }
 
@@ -158,7 +158,6 @@ class EmployeeController extends Controller
             $employee->date_of_join     = $request->date_of_join;
             $employee->resign_date      = $request->date_of_resign;
             $employee->phone            = $request->phone;
-            $employee->status           = 1;
             $employee->email            = $request->email;
             $employee->about            = $request->about;
             $employee->image            = $filename;
@@ -166,6 +165,40 @@ class EmployeeController extends Controller
 
             Toastr::success('Succesfully Saved ', 'Success');
         }
+
+        return redirect()->route('employees.index');
+    }
+
+    /**
+     * Toggle the employee between active (1) and inactive (0).
+     */
+    public function updateStatus(Request $request, string $id)
+    {
+        $employee = Employee::findOrFail($id);
+        $employee->status = $employee->status == 1 ? 0 : 1;
+        $employee->save();
+
+        $message = $employee->name . ' has been ' . ($employee->status == 1 ? 'enabled' : 'disabled');
+
+        // AJAX request from the employee list: update the row in place
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status'   => 'success',
+                'message'  => $message,
+                'employee' => [
+                    'id'     => $employee->id,
+                    'status' => (int) $employee->status,
+                ],
+                'counts'   => [
+                    'total'    => Employee::count(),
+                    'active'   => Employee::where('status', 1)->count(),
+                    'inactive' => Employee::where('status', '!=', 1)->count(),
+                ],
+            ]);
+        }
+
+        // Fallback for a normal form submit (e.g. JavaScript disabled)
+        Toastr::success($message, 'Success');
 
         return redirect()->route('employees.index');
     }
