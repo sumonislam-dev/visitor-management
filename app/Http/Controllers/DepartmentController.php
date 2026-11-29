@@ -35,7 +35,7 @@ class DepartmentController extends Controller
 
     public function edit($id)
     {
-        $department = Department::find($id);
+        $department = Department::findOrFail($id);
         return $department;   
     }
 
@@ -46,7 +46,7 @@ class DepartmentController extends Controller
             'short_name'    => 'required|max:255',
         ]);
         
-        $department = Department::find($id);
+        $department = Department::findOrFail($id);
         $department->name         = $request->name;
         $department->short_name   = $request->short_name;
         //$department->slug        = $slug;
@@ -62,7 +62,7 @@ class DepartmentController extends Controller
         //     Toastr::error('Delete Resticted  ', 'Error');
         // } else {
         //     //$slug  = str_slug($request->name);
-        //     $department = Department::find($id);
+        //     $department = Department::findOrFail($id);
         //     $department->name         = $request->name;
         //     $department->short_name   = $request->short_name;
         //     //$department->slug        = $slug;
@@ -76,7 +76,7 @@ class DepartmentController extends Controller
 
     public function destroy($id)
     {
-        $department = Department::find($id);
+        $department = Department::findOrFail($id);
 
         $employees = Employee::where('department_id', '=', $id )->exists();
 

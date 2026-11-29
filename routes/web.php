@@ -8,16 +8,12 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::get('/', [FrontendController::class, 'index'])->name('home');
-Route::get('/test', [FrontendController::class, 'test'])->name('visitor.test');
 // Public kiosk endpoints: CSRF-protected and rate limited per IP
 Route::post('/visitor', [FrontendController::class, 'store'])->middleware('throttle:20,1')->name('visitor.store');
 Route::post('/get-visitor-by-phone', [FrontendController::class, 'getVisitorByPhone'])->middleware('throttle:30,1')->name('visitor.getByPhone');
 Route::post('/check-card-id', [FrontendController::class, 'checkCardId'])->middleware('throttle:60,1')->name('visitor.checkCardId');
 // Lets the always-open kiosk page refresh its CSRF token before the session expires
 Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()]))->middleware('throttle:30,1')->name('csrf.token');
-Route::get('camera', function () {
-    return view('webcam');
-});
 
 Route::get('/dashboard', [DashboardController::class, "index"])->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -46,11 +42,10 @@ Route::middleware('auth')->group(function () {
     Route::get('employees/{id}/edit', [App\Http\Controllers\EmployeeController::class, 'edit'])->name('employees.edit');
     Route::PUT('employees/{id}', [App\Http\Controllers\EmployeeController::class, 'update'])->name('employees.update');
     Route::post('employees/status/{id}', [App\Http\Controllers\EmployeeController::class, 'updateStatus'])->name('employees.status');
-    Route::delete('employees/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
     });
 
     Route::get('visitors/data', [VisitorController::class, 'getData'])->name('visitors.data');
-    Route::resource('visitors', VisitorController::class);
+    Route::resource('visitors', VisitorController::class)->only(['index', 'create', 'store', 'show']);
 
     Route::get('pending-visitors', [VisitorController::class, "pending"])->name("visitors.pending");
 

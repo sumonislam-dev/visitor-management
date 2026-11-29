@@ -39,7 +39,7 @@
                     </div>
                     <div class="body table-responsive">
                         <div class="show-image text-center">
-                            <img src="{{ asset('images/visitors/' . $visitor->image) }}" alt="">
+                            <img src="{{ $visitor->photo_url }}" alt="{{ $visitor->name }}">
                         </div>
                         <table class="table table-bordered">
                             <tbody>

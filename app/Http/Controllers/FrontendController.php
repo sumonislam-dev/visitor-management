@@ -10,6 +10,8 @@ use App\Models\VisitorGuest;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Brian2694\Toastr\Facades\Toastr;
 
@@ -91,9 +93,11 @@ class FrontendController extends Controller
                 'visitor_card_id' => [
                     'required',
                     'max:255',
-                    Rule::unique('visitors', 'visitor_card_id')->whereNull('out_time'),
                     function ($attribute, $value, $fail) {
-                        if (VisitorGuest::where('visitor_card_id', $value)->where('is_checkin', true)->where('is_checkout', false)->exists()) {
+                        $holder = Visitor::cardHolder($value);
+                        if ($holder === 'visitor') {
+                            $fail('This visitor card ID is already in use');
+                        } elseif ($holder === 'guest') {
                             $fail('This card ID is currently in use by a guest visitor.');
                         }
                     },
@@ -115,11 +119,10 @@ class FrontendController extends Controller
                             $fail('Guest card ID cannot be the same as the main visitor card ID.');
                             return;
                         }
-                        if (VisitorGuest::where('visitor_card_id', $value)->where('is_checkin', true)->where('is_checkout', false)->exists()) {
+                        $holder = Visitor::cardHolder($value);
+                        if ($holder === 'guest') {
                             $fail('Guest card ID "' . $value . '" is already in use by another guest.');
-                            return;
-                        }
-                        if (Visitor::where('visitor_card_id', $value)->whereNull('out_time')->exists()) {
+                        } elseif ($holder === 'visitor') {
                             $fail('Guest card ID "' . $value . '" is already in use by another visitor.');
                         }
                     },
@@ -140,7 +143,6 @@ class FrontendController extends Controller
                 'phone.min' => 'Phone number must be at least 10 digits',
                 'address.required' => 'Address is required',
                 'visitor_card_id.required' => 'Visitor card ID is required',
-                'visitor_card_id.unique' => 'This visitor card ID is already in use',
                 'email.required_if' => 'Email is required for brand visitors',
                 'email.email' => 'Please enter a valid email address',
                 'image.regex' => 'Visitor photo is invalid, please retake it',
@@ -238,9 +240,26 @@ class FrontendController extends Controller
 
             $employee = Employee::find($request->employee);
 
+            // Serialise registrations so two kiosks can't hand out the same card at the same moment
+            $lock = Cache::lock('visitor-card-registration', 10);
+            $lock->block(5);
+
             // Begin transaction
             DB::beginTransaction();
             try {
+                // Re-check the card IDs now that we hold the lock (validation ran before it)
+                $cards = [$request->visitor_card_id];
+                if ($request->input('is_guest') == 1) {
+                    $cards = array_merge($cards, $data['guest_card_no']);
+                }
+                foreach ($cards as $card) {
+                    if (Visitor::cardHolder($card)) {
+                        throw ValidationException::withMessages([
+                            'visitor_card_id' => ['Card ID "' . $card . '" was just taken by another registration. Please use a different card.'],
+                        ]);
+                    }
+                }
+
                 $data["image"] = $file;
                 $data["employee_id"] = $request->employee;
                 $data["in_time"] = Carbon::now();
@@ -281,6 +300,8 @@ class FrontendController extends Controller
                 // Roll back transaction on any error
                 DB::rollBack();
                 throw $e; // Re-throw the exception to be caught by the outer try-catch block
+            } finally {
+                $lock->release();
             }
         } catch (\Illuminate\Validation\ValidationException $e) {
             // Handle validation errors
@@ -449,29 +470,16 @@ class FrontendController extends Controller
 
             $cardId = $validated['card_id'];
 
-            // Check for active visitor (not checked out)
-            $visitor = Visitor::where('visitor_card_id', $cardId)
-                        ->where('checkout', false) // Assuming 'checkout' is a boolean indicating if the visitor has checked out
-                        ->first();
+            // Same rule as the registration forms (see Visitor::cardHolder)
+            $holder = Visitor::cardHolder($cardId);
 
-            if ($visitor) {
+            if ($holder) {
                 return response()->json([
                     'status' => 'error',
                     'available' => false,
-                    'message' => 'This card ID is currently in use by another visitor'
-                ]);
-            }
-
-            // Also check guest visitors
-            $guestVisitor = VisitorGuest::where('visitor_card_id', $cardId)
-                            ->where('is_checkout', false)
-                            ->first();
-
-            if ($guestVisitor) {
-                return response()->json([
-                    'status' => 'error',
-                    'available' => false,
-                    'message' => 'This card ID is currently in use by a guest visitor'
+                    'message' => $holder === 'guest'
+                        ? 'This card ID is currently in use by a guest visitor'
+                        : 'This card ID is currently in use by another visitor'
                 ]);
             }
 

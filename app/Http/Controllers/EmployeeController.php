@@ -40,8 +40,8 @@ class EmployeeController extends Controller
             'name'          => 'required|max:255',
             'designation'   => 'required|max:255',
             'date_of_join'  => '',
-            'phone'         => '',
-            'email'         => '',
+            'phone'         => 'required|max:30',
+            'email'         => 'required|email|max:255',
             'about'         => '',
             'employee_id'   => 'required',
             'image'         => 'image',
@@ -87,7 +87,7 @@ class EmployeeController extends Controller
      */
     public function show(string $id)
     {
-        $employee = Employee::find($id);
+        $employee = Employee::findOrFail($id);
         return view('backend.admin.employee.show')->with(compact('employee'));
     }
 
@@ -98,7 +98,7 @@ class EmployeeController extends Controller
     {
         
         $departments = Department::all();
-        $employee = Employee::find($id);
+        $employee = Employee::findOrFail($id);
         return view('backend.admin.employee.edit')->with(compact('employee', 'departments'));
     }
 
@@ -113,8 +113,8 @@ class EmployeeController extends Controller
             'designation'   => 'required|max:255',
             'date_of_join'  => '',
             'date_of_resign'  => '',
-            'phone'         => '',
-            'email'         => '',
+            'phone'         => 'required|max:30',
+            'email'         => 'required|email|max:255',
             'about'         => '',
             'image'         => 'image',
         ]);
@@ -127,7 +127,7 @@ class EmployeeController extends Controller
         } else {
         
             
-            $employee = Employee::find($id);
+            $employee = Employee::findOrFail($id);
             $slug = Str::slug($request->name);
 
             if($request->hasFile('image')) {
@@ -141,8 +141,10 @@ class EmployeeController extends Controller
                 $img->save('images/employee/' .$filename);
 
                 
-                if( file_exists('images/employee/' .$employee->image) ){
-                    unlink('images/employee/' .$employee->image);
+                // Never delete the shared placeholder that photo-less employees point to
+                $oldImage = 'images/employee/' . $employee->image;
+                if ($employee->image && $employee->image !== 'no-image.png' && is_file($oldImage)) {
+                    unlink($oldImage);
                 }
                 
             }else{
@@ -201,13 +203,5 @@ class EmployeeController extends Controller
         Toastr::success($message, 'Success');
 
         return redirect()->route('employees.index');
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }
