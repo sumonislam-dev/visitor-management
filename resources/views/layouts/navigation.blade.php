@@ -16,11 +16,6 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
-                    @if(Auth::check() && Auth::user()->role_id == 1)
-                    <x-nav-link :href="route('system.diagnostics')" :active="request()->routeIs('system.diagnostics')">
-                        {{ __('System Diagnostics') }}
-                    </x-nav-link>
-                    @endif
                 </div>
             </div>
 

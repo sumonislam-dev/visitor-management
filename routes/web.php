@@ -50,23 +50,6 @@ Route::middleware('auth')->group(function () {
     Route::post('visitors/checkout/{id}', [App\Http\Controllers\VisitorController::class, 'checkout'])->name('visitors.checkout');
     Route::post('visitors/guest-checkout/{id}', [App\Http\Controllers\VisitorController::class, 'checkoutGuest'])->name('visitors.guest.checkout');
     Route::get('visitors/guests/{id}', [App\Http\Controllers\VisitorController::class, 'guestList'])->name('visitors.guest.list');
-
-    // System Diagnostics Routes
-    Route::get('system/diagnostics', [App\Http\Controllers\SystemDiagnosticsController::class, 'index'])
-        ->name('system.diagnostics')
-        ->middleware('role:admin');
-    Route::post('system/diagnostics/db', [App\Http\Controllers\SystemDiagnosticsController::class, 'runDatabaseDiagnostics'])
-        ->name('system.diagnostics.db')
-        ->middleware('role:admin');
-    Route::get('system/diagnostics/permissions', [App\Http\Controllers\SystemDiagnosticsController::class, 'checkPermissions'])
-        ->name('system.diagnostics.permissions')
-        ->middleware('role:admin');
-    Route::get('system/diagnostics/errors', [App\Http\Controllers\SystemDiagnosticsController::class, 'getRecentErrors'])
-        ->name('system.diagnostics.errors')
-        ->middleware('role:admin');
-    Route::post('system/diagnostics/fix-permissions', [App\Http\Controllers\SystemDiagnosticsController::class, 'fixPermissions'])
-        ->name('system.diagnostics.fixPermissions')
-        ->middleware('role:admin');
 });
 
 require __DIR__ . '/auth.php';
