@@ -2,22 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreVisitorRequest;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Visitor;
 use App\Models\VisitorGuest;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Contracts\Cache\LockTimeoutException;
-use Carbon\Carbon;
-use Str;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
+use App\Services\VisitorPhotoService;
+use App\Services\VisitorRegistrar;
 use Brian2694\Toastr\Facades\Toastr;
-use Storage;
-
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class VisitorController extends Controller
 {
@@ -166,85 +161,23 @@ class VisitorController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Admin "Add Visitor" form. Same rules and saving logic as the kiosk.
      */
-    public function store(Request $request)
+    public function store(StoreVisitorRequest $request, VisitorRegistrar $registrar)
     {
-
-        $request->validate([
-            'employee' => ['required', 'integer', Rule::exists('employees', 'id')->where('status', 1)],
-            'name' => 'required|max:255',
-            'organization' => 'required|max:255',
-            'visitor_type' => ['required', Rule::in(['brand', 'factory', 'trade-union', 'official'])],
-            'phone' => ['required', 'regex:/^[0-9\s\-\+\(\)]*$/', 'min:10'],
-            'address' => 'required|max:1000',
-            'visitor_card' => [
-                'required',
-                'max:255',
-                function ($attribute, $value, $fail) {
-                    $holder = Visitor::cardHolder($value);
-                    if ($holder === 'visitor') {
-                        $fail('This visitor card ID is already in use.');
-                    } elseif ($holder === 'guest') {
-                        $fail('This card ID is currently in use by a guest visitor.');
-                    }
-                },
-            ],
-            'email' => 'nullable|email',
-            'reason' => 'required|max:1000',
-            'image' => ['nullable', 'regex:/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+\/=]+$/', 'max:6000000'],
-        ], [
-            'image.regex' => 'Visitor photo is invalid, please retake it.',
-        ]);
-
-        // Save the webcam photo (already validated as a base64 PNG/JPEG data URI)
-        $file = 'no-image.png';
-        if ($request->filled('image')) {
-            $folderPath = 'uploads/visitors/';
-            $path = $folderPath . Str::slug($request->name) . '-' . time() . '.png';
-            [, $base64] = explode(';base64,', $request->image, 2);
-
-            if ((is_dir($folderPath) || @mkdir($folderPath, 0755, true))
-                && @file_put_contents($path, base64_decode($base64)) !== false) {
-                $file = $path;
-            } else {
-                Log::error('Admin visitor photo could not be saved', ['path' => $path, 'error' => error_get_last()['message'] ?? null]);
-            }
-        }
-
-        $employee = Employee::find($request->employee);
-
-        $data = $request->only(['name', 'visitor_type', 'organization', 'phone', 'email', 'address', 'reason']);
-        $data["image"] = $file;
-        $data["employee_id"] = $request->employee;
-        $data["in_time"] = Carbon::now();
-        $data["department_id"] = $employee->department_id;
-        $data["visitor_card_id"] = $request->visitor_card;
-
-        // Same lock as the kiosk so the admin form and kiosks can't hand out the same card at once
-        $lock = Cache::lock('visitor-card-registration', 10);
         try {
-            $lock->block(5);
+            $registrar->register($request->visitorData(), [], $request->input('image'));
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            Toastr::error('Failed to save visitor. Please try again.', 'Error');
 
-            if (Visitor::cardHolder($data['visitor_card_id'])) {
-                return redirect()->back()
-                    ->withErrors(['visitor_card' => 'This card ID was just taken. Please use a different card.'])
-                    ->withInput();
-            }
-
-            Visitor::create($data);
-        } catch (LockTimeoutException $e) {
-            Toastr::error('The system is busy. Please try again.', 'Error');
             return redirect()->back()->withInput();
-        } catch (\Illuminate\Database\QueryException $e) {
-            Log::error('Error creating visitor from admin form: ' . $e->getMessage());
-            Toastr::error('Failed to save visitor. Please check the submitted data and try again.', 'Error');
-            return redirect()->back()->withInput();
-        } finally {
-            $lock->release();
         }
 
-        Toastr::success(' Succesfully Saved ', 'Success');
+        Toastr::success('Visitor saved successfully', 'Success');
+
         return redirect()->route('visitors.index');
     }
 
@@ -255,6 +188,16 @@ class VisitorController extends Controller
     {
         $visitor = Visitor::findOrFail($id);
         return view('backend.admin.visitor.show', compact('visitor'));
+    }
+
+    /**
+     * Serve a visitor photo from private storage (login required via the route group).
+     */
+    public function photo(Visitor $visitor, VisitorPhotoService $photos)
+    {
+        abort_unless($photos->exists($visitor->image), 404);
+
+        return $photos->response($visitor->image);
     }
 
     public function checkout($id, Request $request)

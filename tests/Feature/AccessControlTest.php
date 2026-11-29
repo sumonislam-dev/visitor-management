@@ -82,6 +82,33 @@ class AccessControlTest extends TestCase
         ])->assertSessionHasErrors(['phone', 'email']);
     }
 
+    public function test_uploading_a_photo_keeps_the_shared_placeholder(): void
+    {
+        $admin    = User::factory()->admin()->create();
+        $employee = $this->makeEmployee();
+        $employee->forceFill(['image' => 'no-image.png'])->save();
+        $placeholder = public_path('images/employee/no-image.png');
+        $this->assertFileExists($placeholder);
+
+        $this->actingAs($admin)->put("/employees/{$employee->id}", [
+            'department'  => $employee->department_id,
+            'name'        => 'Phpunit Photo',
+            'designation' => 'Manager',
+            'phone'       => '01700000000',
+            'email'       => 'host@example.com',
+            'image'       => \Illuminate\Http\UploadedFile::fake()->image('me.jpg', 50, 50),
+        ])->assertRedirect(route('employees.index'));
+
+        $newImage = public_path('images/employee/' . $employee->fresh()->image);
+        try {
+            $this->assertFileExists($placeholder);
+            $this->assertNotSame('no-image.png', $employee->fresh()->image);
+            $this->assertFileExists($newImage);
+        } finally {
+            @unlink($newImage);
+        }
+    }
+
     public function test_registration_is_disabled(): void
     {
         $this->get('/register')->assertNotFound();

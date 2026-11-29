@@ -47,8 +47,6 @@ class EmployeeController extends Controller
             'image'         => 'image',
         ]);
 
-        
-        //return $request->all();
         $slug = Str::slug($request->name);
 
         if($request->hasFile('image')) {
@@ -58,7 +56,7 @@ class EmployeeController extends Controller
             $filename    = $slug . "-". time().'.'.$image->getClientOriginalExtension();
             $img = $manager->read($image);
             $img = $img->resize(400, 400);
-            $img->save('images/employee/' .$filename);
+            $img->save(public_path('images/employee/') . $filename);
 
         }else{
             $filename = 'no-image.png';
@@ -78,7 +76,7 @@ class EmployeeController extends Controller
         $employee->image     = $filename;
         $employee->save();
 
-        Toastr::success(' Succesfully Saved ', 'Success');
+        Toastr::success('Successfully Saved', 'Success');
         return redirect()->route('employees.index');
     }
 
@@ -118,55 +116,42 @@ class EmployeeController extends Controller
             'about'         => '',
             'image'         => 'image',
         ]);
-    
 
-        $transections = false;//Transection::where('employee_id', '=', $id )->exists();
+        $employee = Employee::findOrFail($id);
+        $slug = Str::slug($request->name);
 
-        if( $transections ) {
-            Toastr::error('Update Resticted  ', 'Error');
-        } else {
-        
-            
-            $employee = Employee::findOrFail($id);
-            $slug = Str::slug($request->name);
-
-            if($request->hasFile('image')) {
+        if($request->hasFile('image')) {
    
-                $manager = new ImageManager(new Driver());
+            $manager = new ImageManager(new Driver());
 
-                $image       = $request->file('image');
-                $filename    = $slug . "-". time().'.'.$image->getClientOriginalExtension();
-                $img = $manager->read($image);
-                $img = $img->resize(400, 400);
-                $img->save('images/employee/' .$filename);
+            $image       = $request->file('image');
+            $filename    = $slug . "-". time().'.'.$image->getClientOriginalExtension();
+            $img = $manager->read($image);
+            $img = $img->resize(400, 400);
+            $img->save(public_path('images/employee/') . $filename);
 
-                
-                // Never delete the shared placeholder that photo-less employees point to
-                $oldImage = 'images/employee/' . $employee->image;
-                if ($employee->image && $employee->image !== 'no-image.png' && is_file($oldImage)) {
-                    unlink($oldImage);
-                }
-                
-            }else{
-                $filename = $employee->image;
+            // Never delete the shared placeholder that photo-less employees point to
+            $oldImage = public_path('images/employee/') . $employee->image;
+            if ($employee->image && $employee->image !== 'no-image.png' && is_file($oldImage)) {
+                unlink($oldImage);
             }
-
-
             
-
-            $employee->name             = $request->name;
-            $employee->department_id    = $request->department;
-            $employee->designation      = $request->designation;
-            $employee->date_of_join     = $request->date_of_join;
-            $employee->resign_date      = $request->date_of_resign;
-            $employee->phone            = $request->phone;
-            $employee->email            = $request->email;
-            $employee->about            = $request->about;
-            $employee->image            = $filename;
-            $employee->save();
-
-            Toastr::success('Succesfully Saved ', 'Success');
+        }else{
+            $filename = $employee->image;
         }
+
+        $employee->name             = $request->name;
+        $employee->department_id    = $request->department;
+        $employee->designation      = $request->designation;
+        $employee->date_of_join     = $request->date_of_join;
+        $employee->resign_date      = $request->date_of_resign;
+        $employee->phone            = $request->phone;
+        $employee->email            = $request->email;
+        $employee->about            = $request->about;
+        $employee->image            = $filename;
+        $employee->save();
+
+        Toastr::success('Successfully Saved', 'Success');
 
         return redirect()->route('employees.index');
     }

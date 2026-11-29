@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\VisitorPhotoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -70,12 +71,19 @@ class Visitor extends Model
     }
 
     /**
-     * Public URL of the visitor photo, or the placeholder when there is none.
+     * URL of the visitor photo:
+     * - private photos (storage/app/visitor-photos) go through the login-protected photo route
+     * - legacy photos still under public/uploads are linked directly until `visitors:move-photos` runs
+     * - otherwise the placeholder
      */
     public function getPhotoUrlAttribute(): string
     {
         if (empty($this->image) || $this->image === 'no-image.png') {
             return asset(self::PLACEHOLDER_IMAGE);
+        }
+
+        if (str_starts_with($this->image, VisitorPhotoService::DIRECTORY . '/')) {
+            return route('visitors.photo', $this->id);
         }
 
         return asset($this->image);

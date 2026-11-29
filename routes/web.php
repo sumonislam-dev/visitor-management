@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontendController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,12 +14,9 @@ Route::post('/check-card-id', [FrontendController::class, 'checkCardId'])->middl
 // Lets the always-open kiosk page refresh its CSRF token before the session expires
 Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()]))->middleware('throttle:30,1')->name('csrf.token');
 
-Route::get('/dashboard', [DashboardController::class, "index"])->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, "index"])->middleware('auth')->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
 
     // Admin only: departments and employees management
@@ -45,6 +41,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('visitors/data', [VisitorController::class, 'getData'])->name('visitors.data');
+    Route::get('visitors/{visitor}/photo', [VisitorController::class, 'photo'])->name('visitors.photo');
     Route::resource('visitors', VisitorController::class)->only(['index', 'create', 'store', 'show']);
 
     Route::get('pending-visitors', [VisitorController::class, "pending"])->name("visitors.pending");

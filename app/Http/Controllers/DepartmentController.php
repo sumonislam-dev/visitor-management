@@ -51,26 +51,8 @@ class DepartmentController extends Controller
         $department->short_name   = $request->short_name;
         //$department->slug        = $slug;
         $department->save();
-        Toastr::success(' Succesfully Updated ', 'Success');
-            
-            
+        Toastr::success('Successfully Updated', 'Success');
 
-        // $employees = Employee::where('department_id', '=', $id )->exists();
-
-        // if( $employees ){
-            
-        //     Toastr::error('Delete Resticted  ', 'Error');
-        // } else {
-        //     //$slug  = str_slug($request->name);
-        //     $department = Department::findOrFail($id);
-        //     $department->name         = $request->name;
-        //     $department->short_name   = $request->short_name;
-        //     //$department->slug        = $slug;
-        //     $department->save();
-        //     Toastr::success(' Succesfully Updated ', 'Success');
-        // }
-
-    
         return redirect()->back();
     }
 
@@ -83,10 +65,10 @@ class DepartmentController extends Controller
 
         if( $employees ){
             
-            Toastr::error('Delete Resticted  ', 'Error');
+            Toastr::error('Delete Restricted', 'Error');
         } else {
             $department->delete();
-            Toastr::success('Succesfully Deleted  ', 'Success');
+            Toastr::success('Successfully Deleted', 'Success');
         }
 
         return redirect()->back();

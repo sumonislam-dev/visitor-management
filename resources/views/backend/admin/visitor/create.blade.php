@@ -57,8 +57,8 @@
                                         <label class="form-label">Visitor Card ID. <span
                                                 class="text-danger font-bold">*</span></label>
                                         <div class="form-line">
-                                            <input type="text" name="visitor_card" class="form-control"
-                                                value="{{ old('visitor_card') }}" required>
+                                            <input type="text" name="visitor_card_id" class="form-control"
+                                                value="{{ old('visitor_card_id') }}" required>
                                         </div>
                                     </div>
 
