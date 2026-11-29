@@ -38,12 +38,12 @@ class VisitorController extends Controller
         ]);
 
         // Custom filters passed from the filter form via DataTables ajax.data
-        if ($request->filled('date_from')) {
-            $query->whereDate('in_time', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('in_time', '<=', $request->date_to);
-        }
+        // (<input type="date"> always sends Y-m-d)
+        $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to'   => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $query->checkedInBetween($request->input('date_from'), $request->input('date_to'));
         if ($request->filled('status') && $request->status !== '') {
             $query->where('checkout', $request->status);
         }

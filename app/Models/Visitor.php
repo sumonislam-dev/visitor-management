@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Services\VisitorPhotoService;
+use Carbon\Carbon;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +47,24 @@ class Visitor extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('checkout', false);
+    }
+
+    /**
+     * Visitors who checked in between two dates, both days inclusive. Either end may be null.
+     *
+     * Compares in_time directly (>= start of first day, < start of the day after the last)
+     * instead of whereDate(), so MySQL can use the in_time index.
+     */
+    public function scopeCheckedInBetween(Builder $query, DateTimeInterface|string|null $from, DateTimeInterface|string|null $to = null): Builder
+    {
+        if ($from) {
+            $query->where('in_time', '>=', Carbon::parse($from)->startOfDay());
+        }
+        if ($to) {
+            $query->where('in_time', '<', Carbon::parse($to)->addDay()->startOfDay());
+        }
+
+        return $query;
     }
 
     /**
