@@ -2,7 +2,7 @@
     <!-- User Info -->
     <div class="user-info">
         <div class="image">
-            <img src=" {{ asset('images/users/' . Auth::user()->image) }}" width="50" height="50" alt="User" />
+            <img src="{{ asset('images/users/' . (Auth::user()->image ?: \App\Models\User::DEFAULT_IMAGE)) }}" width="50" height="50" alt="User" />
         </div>
         <div class="info-container">
             <div class="name" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -51,6 +51,18 @@
                 <a href="{{ route('employees.index') }}">
                     <i class="material-icons">wc</i>
                     <span>Employees</span>
+                </a>
+            </li>
+            <li class="{{ request()->is('users*') ? 'active' : '' }}">
+                <a href="{{ route('users.index') }}">
+                    <i class="material-icons">manage_accounts</i>
+                    <span>Users</span>
+                </a>
+            </li>
+            <li class="{{ request()->is('activity-log*') ? 'active' : '' }}">
+                <a href="{{ route('activity.index') }}">
+                    <i class="material-icons">history</i>
+                    <span>Activity Log</span>
                 </a>
             </li>
             @endif

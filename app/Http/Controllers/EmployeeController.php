@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\ActivityLog;
 use App\Models\Employee;
 use App\Models\Department;
 use Brian2694\Toastr\Facades\Toastr;
@@ -76,6 +77,7 @@ class EmployeeController extends Controller
         $employee->image     = $filename;
         $employee->save();
 
+        ActivityLog::record('employee.created', "Created employee {$employee->name}", $employee);
         Toastr::success('Successfully Saved', 'Success');
         return redirect()->route('employees.index');
     }
@@ -149,7 +151,12 @@ class EmployeeController extends Controller
         $employee->email            = $request->email;
         $employee->about            = $request->about;
         $employee->image            = $filename;
+        $changes = ActivityLog::changes($employee);
         $employee->save();
+
+        if ($changes) {
+            ActivityLog::record('employee.updated', "Updated employee {$employee->name}", $employee, ['changes' => $changes]);
+        }
 
         Toastr::success('Successfully Saved', 'Success');
 
@@ -164,6 +171,9 @@ class EmployeeController extends Controller
         $employee = Employee::findOrFail($id);
         $employee->status = $employee->status == 1 ? 0 : 1;
         $employee->save();
+
+        $verb = $employee->status == 1 ? 'enabled' : 'disabled';
+        ActivityLog::record("employee.{$verb}", ucfirst($verb) . " employee {$employee->name}", $employee);
 
         $message = $employee->name . ' has been ' . ($employee->status == 1 ? 'enabled' : 'disabled');
 

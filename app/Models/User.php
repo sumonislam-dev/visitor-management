@@ -18,10 +18,21 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
+        'role_id',
         'name',
+        'username',
+        'phone',
         'email',
         'password',
     ];
+
+    /** Matches the column default, so a new (not yet reloaded) model is active too. */
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    /** Shown in the sidebar when a user has no photo. */
+    public const DEFAULT_IMAGE = 'avater.png';
 
     /**
      * The attributes that should be hidden for serialization.
@@ -43,6 +54,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 

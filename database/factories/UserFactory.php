@@ -47,6 +47,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * A disabled account (cannot sign in).
+     */
+    public function disabled(): static
+    {
+        return $this->state(fn (array $attributes) => ['is_active' => false]);
+    }
+
+    /**
      * Find or create a role by slug and return its id.
      */
     protected static function roleId(string $slug, string $name): int

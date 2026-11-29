@@ -16,9 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);
 
-        // Ends other sessions when a user's password changes (see PasswordController)
+        // Ends other sessions when a user's password changes (see PasswordController),
+        // and signs out users an admin has disabled
         $middleware->web(append: [
             \Illuminate\Session\Middleware\AuthenticateSession::class,
+            \App\Http\Middleware\EnsureUserIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

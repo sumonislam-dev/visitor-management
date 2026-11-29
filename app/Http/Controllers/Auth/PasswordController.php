@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,8 @@ class PasswordController extends Controller
         // Sign out other browsers/devices that used the old password, keep this session
         Auth::logoutOtherDevices($validated['password']);
         $request->session()->regenerate();
+
+        ActivityLog::record('password.changed', "{$user->name} changed their password", $user);
 
         Toastr::success('Password changed successfully', 'Success');
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVisitorRequest;
+use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Visitor;
@@ -166,7 +167,7 @@ class VisitorController extends Controller
     public function store(StoreVisitorRequest $request, VisitorRegistrar $registrar)
     {
         try {
-            $registrar->register($request->visitorData(), [], $request->input('image'));
+            $visitor = $registrar->register($request->visitorData(), [], $request->input('image'));
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -176,6 +177,7 @@ class VisitorController extends Controller
             return redirect()->back()->withInput();
         }
 
+        ActivityLog::record('visitor.created', "Added visitor {$visitor->name} (card {$visitor->visitor_card_id})", $visitor);
         Toastr::success('Visitor saved successfully', 'Success');
 
         return redirect()->route('visitors.index');
@@ -217,11 +219,20 @@ class VisitorController extends Controller
         $visitor->save();
 
         // Checkout associated guests only if checkbox was checked (default: true)
+        $guestsCheckedOut = 0;
         if ($request->boolean('with_guests', true)) {
-            $visitor->guests()
+            $guestsCheckedOut = $visitor->guests()
                 ->where('is_checkout', false)
                 ->update(['is_checkout' => true, 'out_time' => $now]);
         }
+
+        ActivityLog::record(
+            'visitor.checked_out',
+            "Checked out visitor {$visitor->name} (card {$visitor->visitor_card_id})"
+                . ($guestsCheckedOut ? " and {$guestsCheckedOut} guest(s)" : ''),
+            $visitor,
+            ['guests_checked_out' => $guestsCheckedOut],
+        );
 
         return response()->json([
             "message" => "Success",
@@ -243,6 +254,10 @@ class VisitorController extends Controller
         $guest->is_checkout = true;
         $guest->out_time = Carbon::now();
         $guest->save();
+
+        ActivityLog::record('guest.checked_out', "Checked out guest {$guest->name} (card {$guest->visitor_card_id})", $guest, [
+            'visitor_id' => $guest->visitor_id,
+        ]);
 
         return response()->json([
             "message" => "Guest checkout successful",

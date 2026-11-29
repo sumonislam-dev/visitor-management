@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Brian2694\Toastr\Facades\Toastr;
+use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Employee;
 use Str;
@@ -29,6 +30,7 @@ class DepartmentController extends Controller
         $department->slug        = $slug;
         $department->save();
 
+        ActivityLog::record('department.created', "Created department {$department->name}", $department);
         Toastr::success('Department Created', 'Saved');
         return redirect()->back();
     }
@@ -49,8 +51,12 @@ class DepartmentController extends Controller
         $department = Department::findOrFail($id);
         $department->name         = $request->name;
         $department->short_name   = $request->short_name;
-        //$department->slug        = $slug;
+        $changes = ActivityLog::changes($department);
         $department->save();
+
+        if ($changes) {
+            ActivityLog::record('department.updated', "Updated department {$department->name}", $department, ['changes' => $changes]);
+        }
         Toastr::success('Successfully Updated', 'Success');
 
         return redirect()->back();
@@ -68,6 +74,9 @@ class DepartmentController extends Controller
             Toastr::error('Delete Restricted', 'Error');
         } else {
             $department->delete();
+            ActivityLog::record('department.deleted', "Deleted department {$department->name}", $department, [
+                'name' => $department->name, 'short_name' => $department->short_name,
+            ]);
             Toastr::success('Successfully Deleted', 'Success');
         }
 
