@@ -83,6 +83,25 @@ class VisitorRegistrationTest extends TestCase
         $this->register()->assertStatus(422)->assertJsonValidationErrors('employee');
     }
 
+    public function test_redesigned_kiosk_lists_only_active_employees(): void
+    {
+        Employee::forceCreate([
+            'department_id' => $this->employee->department_id,
+            'emply_id'      => '999',
+            'name'          => 'Former Employee',
+            'designation'   => 'Officer',
+            'phone'         => '01700000001',
+            'email'         => 'former@example.com',
+            'status'        => 0,
+        ]);
+
+        $this->get('/register/new')
+            ->assertOk()
+            ->assertSee('Host Employee')
+            ->assertSee('Manager · ADM')
+            ->assertDontSee('Former Employee');
+    }
+
     public function test_card_in_use_is_rejected_until_checkout(): void
     {
         $this->register()->assertOk();

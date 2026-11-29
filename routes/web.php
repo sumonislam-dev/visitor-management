@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::get('/', [FrontendController::class, 'index'])->name('home');
+Route::get('/register/new', [FrontendController::class, 'indexNew'])->name('home.new'); // redesigned kiosk (preview)
 // Public kiosk endpoints: CSRF-protected and rate limited per IP
 Route::post('/visitor', [FrontendController::class, 'store'])->middleware('throttle:20,1')->name('visitor.store');
 Route::post('/get-visitor-by-phone', [FrontendController::class, 'getVisitorByPhone'])->middleware('throttle:30,1')->name('visitor.getByPhone');

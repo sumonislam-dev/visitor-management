@@ -70,6 +70,22 @@ class FrontendController extends Controller
     }
 
     /**
+     * Redesigned kiosk page (preview). Posts to the same endpoints as index().
+     */
+    public function indexNew()
+    {
+        // Only what the "Whom to meet" search needs
+        $employees = Employee::with('department')->where('status', 1)->orderBy('name')->get()
+            ->map(fn (Employee $e) => [
+                'id'   => $e->id,
+                'name' => $e->name,
+                'meta' => trim(($e->designation ? $e->designation . ' · ' : '') . ($e->department->short_name ?? '')),
+            ])->values();
+
+        return view('frontend.visitor-register-new', compact('employees'));
+    }
+
+    /**
      * Public kiosk registration. Validation lives in StoreVisitorRequest and saving
      * (card lock, photo, transaction) in VisitorRegistrar, shared with the admin form.
      */
