@@ -11,6 +11,15 @@ class ComplaintsController extends Controller
     public function index(Request $request)
 {
 
+    $request->validate([
+        'search'  => 'nullable|string|max:100',
+        'factory' => 'nullable|string|max:100',
+        'status'  => 'nullable|string|max:50',
+        'year'    => 'nullable|integer|min:2000|max:2100',
+        'limit'   => 'nullable|integer|min:1|max:100',
+        'page'    => 'nullable|integer|min:1',
+    ]);
+
     $query = Complaint::query();
 
     if (!empty($request->search)) {
@@ -32,7 +41,8 @@ class ComplaintsController extends Controller
     $query->orderBy('date', 'desc');
 
     // Paginate with a default value of 10 per page
-    $perPage = $request->input('limit', 10);
+    // Capped at 100 (validated above) so one request cannot dump the whole table
+    $perPage = (int) $request->input('limit', 10);
     $data = $query->paginate($perPage);
 
     // Append the `limit` parameter to the pagination URLs

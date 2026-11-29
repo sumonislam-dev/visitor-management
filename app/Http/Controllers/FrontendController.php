@@ -33,9 +33,10 @@ class FrontendController extends Controller
 
             $phone = $validated['phone'];
 
+            // Only the fields the kiosk form autofills; never the photo, reason, host or visit history
             $visitor = Visitor::where('phone', $phone)
                         ->orderBy('created_at', 'desc')
-                        ->first();
+                        ->first(['name', 'email', 'organization', 'address', 'visitor_type']);
 
             if ($visitor) {
                 return response()->json([
@@ -159,7 +160,11 @@ class FrontendController extends Controller
 
 
 
-            $data = $request->all();
+            // Only accept known form fields (never checkout/out_time/remarks from the public form)
+            $data = $request->only([
+                'name', 'visitor_type', 'organization', 'phone', 'email', 'address', 'reason',
+                'guest_name', 'guest_card_no', 'guest_organization', 'guest_phone', 'guest_email', 'guest_address',
+            ]);
             $slug = Str::slug($request->name);
             $img = $request->image;
             if ($img) {

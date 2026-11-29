@@ -9,9 +9,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [FrontendController::class, 'index'])->name('home');
 Route::get('/test', [FrontendController::class, 'test'])->name('visitor.test');
-Route::post('/visitor', [FrontendController::class, 'store'])->name('visitor.store');
-Route::post('/get-visitor-by-phone', [FrontendController::class, 'getVisitorByPhone'])->name('visitor.getByPhone');
-Route::post('/check-card-id', [FrontendController::class, 'checkCardId'])->name('visitor.checkCardId');
+// Public kiosk endpoints: CSRF-protected and rate limited per IP
+Route::post('/visitor', [FrontendController::class, 'store'])->middleware('throttle:20,1')->name('visitor.store');
+Route::post('/get-visitor-by-phone', [FrontendController::class, 'getVisitorByPhone'])->middleware('throttle:30,1')->name('visitor.getByPhone');
+Route::post('/check-card-id', [FrontendController::class, 'checkCardId'])->middleware('throttle:60,1')->name('visitor.checkCardId');
+// Lets the always-open kiosk page refresh its CSRF token before the session expires
+Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()]))->middleware('throttle:30,1')->name('csrf.token');
 Route::get('camera', function () {
     return view('webcam');
 });
@@ -23,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+
+    // Admin only: departments and employees management
+    Route::middleware('role:admin')->group(function () {
 
     //Departments Route
     Route::get('departments', [App\Http\Controllers\DepartmentController::class, 'index'])->name('departments.index');
@@ -41,6 +47,7 @@ Route::middleware('auth')->group(function () {
     Route::PUT('employees/{id}', [App\Http\Controllers\EmployeeController::class, 'update'])->name('employees.update');
     Route::post('employees/status/{id}', [App\Http\Controllers\EmployeeController::class, 'updateStatus'])->name('employees.status');
     Route::delete('employees/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
+    });
 
     Route::get('visitors/data', [VisitorController::class, 'getData'])->name('visitors.data');
     Route::resource('visitors', VisitorController::class);

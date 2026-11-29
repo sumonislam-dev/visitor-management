@@ -21,9 +21,7 @@ class Visitor extends Model
         "address",
         "remarks",
         "image",
-        "checkout",
         "in_time",
-        "out_time",
 
 
     ];

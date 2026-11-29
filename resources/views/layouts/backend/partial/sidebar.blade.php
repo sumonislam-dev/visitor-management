@@ -48,6 +48,7 @@
                 </a>
             </li>
 
+            @if(auth()->user()?->isAdmin())
             <li class="{{ Request::is('departments*') ? 'active' : '' }}">
                 <a href="{{ route('departments.index') }}">
                     <i class="material-icons">corporate_fare</i>
@@ -60,6 +61,7 @@
                     <span>Employees</span>
                 </a>
             </li>
+            @endif
 
             <li class="{{ request()->is('visitors*') ? 'active' : '' }}">
                 <a href="{{ route('visitors.index') }}">

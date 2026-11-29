@@ -219,7 +219,7 @@ class VisitorController extends Controller
         // }
         $employee = Employee::find($request->employee);
 
-        $data = $request->all();
+        $data = $request->only(['name', 'visitor_type', 'organization', 'phone', 'email', 'address', 'reason']);
         $data["image"] = $file;
         $data["employee_id"] = $request->employee;
         $data["in_time"] = Carbon::now();

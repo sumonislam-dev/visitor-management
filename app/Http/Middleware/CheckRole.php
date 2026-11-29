@@ -2,37 +2,32 @@
 
 namespace App\Http\Middleware;
 
+use Brian2694\Toastr\Facades\Toastr;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CheckRole
 {
     /**
-     * Handle an incoming request.
+     * Allow the request only if the logged-in user has one of the given roles.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @param  string  $role
-     * @return mixed
+     * Usage: ->middleware('role:admin') or ->middleware('role:admin,author')
+     * Roles are matched against roles.slug.
      */
-    public function handle(Request $request, Closure $next, $role)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
-        if (Auth::check()) {
-            $user = Auth::user();
+        $user = $request->user();
 
-            // For 'admin' role check
-            if ($role === 'admin' && $user->role_id === 1) {
-                return $next($request);
-            }
-
-            // For checking other roles if needed
-            if ($user->role && $user->role->name === $role) {
-                return $next($request);
-            }
+        if ($user && $user->hasRole(...$roles)) {
+            return $next($request);
         }
 
-        // Redirect to dashboard with error message
-        return redirect()->route('dashboard')->with('error', 'You do not have permission to access this page.');
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'You do not have permission to perform this action.'], 403);
+        }
+
+        Toastr::error('You do not have permission to access this page.', 'Access Denied');
+
+        return redirect()->route('dashboard');
     }
 }

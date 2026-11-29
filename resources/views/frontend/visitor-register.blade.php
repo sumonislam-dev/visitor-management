@@ -422,6 +422,30 @@
             $('#phone').trigger('focus');
         }
 
+        // The kiosk page stays open for hours: keep its CSRF token (and session) fresh
+        // so submissions don't fail with "419 Page Expired".
+        function refreshCsrfToken() {
+            return $.get("{{ route('csrf.token') }}").done(function (res) {
+                if (res && res.token) {
+                    $('meta[name="csrf-token"]').attr('content', res.token);
+                }
+            });
+        }
+        setInterval(refreshCsrfToken, 10 * 60 * 1000);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') refreshCsrfToken();
+        });
+
+        // Shared handling for expired tokens and rate limiting on every AJAX call
+        $(document).ajaxError(function (event, xhr) {
+            if (xhr.status === 419) {
+                refreshCsrfToken();
+                toastr.warning('Your session was refreshed. Please try again.', 'Session Expired');
+            } else if (xhr.status === 429) {
+                toastr.warning('Too many requests. Please wait a minute and try again.', 'Please Wait');
+            }
+        });
+
         $(document).ready(function () {
             $('#employee').select2();
             $("#addVisitorForm").validate({ onsubmit: false });
@@ -530,6 +554,10 @@
                             const spinnerModal = document.getElementById('spinnerModal');
                             spinnerModal.classList.add('hidden');
                             spinnerModal.classList.remove('flex');
+
+                            if (xhr.status === 419 || xhr.status === 429) {
+                                return; // handled by the shared ajaxError handler
+                            }
 
                             if (xhr.status === 422) {
                                 // Validation errors
@@ -644,6 +672,10 @@
                                 const spinnerModal = document.getElementById('spinnerModal');
                                 spinnerModal.classList.add('hidden');
                                 spinnerModal.classList.remove('flex');
+
+                                if (xhr.status === 419 || xhr.status === 429) {
+                                    return; // handled by the shared ajaxError handler; form data is kept
+                                }
 
                                 if (xhr.status === 422) {
                                     // Validation errors
